@@ -350,7 +350,7 @@ export function TripPage() {
               Add a day
             </Button>
           </div>
-          <div className="grid items-start gap-4 lg:grid-cols-[12rem_minmax(0,1fr)_minmax(18rem,0.9fr)]">
+          <div className="grid items-start gap-4 lg:grid-cols-[10rem_minmax(0,1fr)_minmax(16rem,0.75fr)]">
             <div className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible">
               {trip.days.map((item, index) => {
                 const active = item.id === day.id && !wholeTrip
@@ -379,7 +379,7 @@ export function TripPage() {
               })}
             </div>
 
-            <section>
+            <section className="min-w-0">
               <div className="rounded-3xl border bg-card p-4 shadow-sm" style={{ borderTopWidth: 4, borderTopColor: color }}>
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -407,9 +407,9 @@ export function TripPage() {
                   This day is empty. Add a flight, a meal, a hotel check-in, or a walk.
                 </div>
               ) : (
-                <div className={`mt-3 grid gap-3 ${tracksFor(day.stops).length > 1 ? "md:grid-cols-2" : ""}`}>
+                <div className={`mt-3 grid gap-3 ${tracksFor(day.stops).length > 1 ? "xl:grid-cols-2" : ""}`}>
                   {tracksFor(day.stops).map((track) => (
-                    <div key={track.name || "together"}>
+                    <div className="min-w-0" key={track.name || "together"}>
                       {track.name ? (
                         <p className="mb-2 flex items-center gap-2 text-sm font-medium">
                           <span className="size-2.5 rounded-full" style={{ background: trackColor(track.name) }} />
@@ -417,7 +417,7 @@ export function TripPage() {
                         </p>
                       ) : null}
                       <ol className="grid gap-2">
-                        {track.stops.map((stop) => (
+                        {[...track.stops].sort((a,b) => Number(a.kind === "stay" && /^night$/i.test(a.time)) - Number(b.kind === "stay" && /^night$/i.test(b.time))).map((stop) => (
                           <StopCard
                             key={stop.id}
                             trip={trip}
@@ -434,7 +434,7 @@ export function TripPage() {
               )}
             </section>
 
-            <div className="lg:sticky lg:top-16 lg:h-[calc(100vh-7rem)]">
+            <div className="min-w-0 lg:sticky lg:top-16 lg:h-[calc(100vh-7rem)]">
               <TripMap
                 points={points}
                 selectedId={selectedStop}
@@ -887,6 +887,20 @@ function flightGroupNames(trip: Trip) {
   return names
 }
 
+function ActivityNotes({ notes }: { notes: string }) {
+  const parts = notes.split(/(https?:\/\/[^\s<>]+)/g)
+  return <div className="mt-2 space-y-2 text-sm leading-6 text-muted-foreground [overflow-wrap:anywhere]">
+    {parts.map((part, i) => {
+      if (/^https?:\/\//.test(part)) {
+        let label = "Open link"
+        try { const url = new URL(part); if (url.hostname === "www.google.com" && url.pathname.startsWith("/maps/")) label = "Get directions" } catch { return <span key={i}>{part}</span> }
+        return <a key={i} className="inline-block rounded-lg border px-3 py-1 text-primary underline" href={part} target="_blank" rel="noopener noreferrer">{label}</a>
+      }
+      return <p key={i} className="whitespace-pre-line">{part.replace(/\s+(?=(?:RECOMMENDED|TAXI|BUS|TRAM|WALK|ALTERNATIVE|Directions):)/g, "\n")}</p>
+    })}
+  </div>
+}
+
 function StopCard({
   trip,
   stop,
@@ -902,8 +916,8 @@ function StopCard({
 }) {
   const place = placeById(trip, stop.placeId)
   return (
-    <li>
-      <div className={`rounded-2xl border bg-card p-3 shadow-sm ${active ? "border-primary ring-1 ring-primary" : ""}`}>
+    <li className="min-w-0 [overflow-wrap:anywhere]">
+      <div className={`min-w-0 rounded-2xl border bg-card p-3 shadow-sm ${active ? "border-primary ring-1 ring-primary" : ""}`}>
         <button type="button" className="w-full text-left" onClick={onSelect}>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <span className="text-xs text-muted-foreground">{stop.time || "Anytime"}</span>
@@ -914,8 +928,8 @@ function StopCard({
           </div>
           <p className="mt-1 font-medium">{stop.title}</p>
           {place ? <p className="text-sm text-muted-foreground">{place.name}</p> : null}
-          {stop.notes ? <p className="mt-1 text-sm leading-6 text-muted-foreground">{stop.notes}</p> : null}
         </button>
+        {stop.notes ? <ActivityNotes notes={stop.notes} /> : null}
         {stop.alternatives && stop.alternatives.length > 0 ? (
           <ul className="mt-2 grid gap-1 border-l-2 border-accent pl-3 text-sm">
             {stop.alternatives.map((item) => (
