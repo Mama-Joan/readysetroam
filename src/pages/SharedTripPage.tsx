@@ -16,12 +16,27 @@ function groupFor(who: unknown): string {
   return value
 }
 
+function ActivityNotes({ notes }: { notes: string }) {
+  const parts = notes.split(/(https?:\/\/[^\s<>]+)/g)
+  return <div className="mt-2 space-y-2 text-sm leading-6 text-muted-foreground [overflow-wrap:anywhere]">
+    {parts.map((part, i) => {
+      if (/^https?:\/\//.test(part)) {
+        let label = "Open link"
+        try { const url = new URL(part); if (url.hostname === "www.google.com" && url.pathname.startsWith("/maps/")) label = "Get directions" } catch { return <span key={i}>{part}</span> }
+        return <a key={i} className="inline-block rounded-lg border px-3 py-1 text-primary underline" href={part} target="_blank" rel="noopener noreferrer">{label}</a>
+      }
+      return <p key={i} className="whitespace-pre-line">{part.replace(/\s+(?=(?:RECOMMENDED|TAXI|BUS|TRAM|WALK|ALTERNATIVE|Directions):)/g, "\n")}</p>
+    })}
+  </div>
+}
+
 function StopList({ items }: { items: Item[] }) {
   return <div className="divide-y">
-    {items.map((stop, index) => <div key={String(stop.id ?? index)} className="py-2 text-sm">
+    {[...items].sort((a,b) => Number(a.kind === "stay" && /^night$/i.test(String(a.time))) - Number(b.kind === "stay" && /^night$/i.test(String(b.time)))).map((stop, index) => <div key={String(stop.id ?? index)} className="min-w-0 py-2 text-sm [overflow-wrap:anywhere]">
       <span className="font-medium">{String(stop.time ?? "")}</span>
       {stop.time ? " · " : ""}{String(stop.title ?? "")}
       {stop.status ? <span className="ml-2 text-xs text-muted-foreground">({String(stop.status)})</span> : null}
+      {typeof stop.notes === "string" && stop.notes && <ActivityNotes notes={stop.notes} />}
     </div>)}
   </div>
 }
